@@ -1,7 +1,7 @@
-/*! NORTRUCK Suchwidget v0.1.0 | AVRIO | github.com/avriomarketing/nortruck-suchwidget */
+/*! NORTRUCK Suchwidget v0.1.1 | AVRIO | github.com/avriomarketing/nortruck-suchwidget */
 (function () {
 "use strict";
-var NTS = { version: "0.1.0" };
+var NTS = { version: "0.1.1" };
 
 /* ---- config.js ---- */
 /* config.js — feste Struktur des Suchwidgets.

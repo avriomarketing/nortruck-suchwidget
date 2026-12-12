@@ -1,4 +1,4 @@
-/*! NORTRUCK Suchwidget v0.1.0 | AVRIO | github.com/avriomarketing/nortruck-suchwidget */
+/*! NORTRUCK Suchwidget v0.1.1 | AVRIO | github.com/avriomarketing/nortruck-suchwidget */
 /* NORTRUCK Suchwidget — Styles
  * Werte 1:1 aus dem Hero-Prototyp (NORTRUCK · Design). Alles ist auf .nts bzw. die
  * data-nts-* Attribute begrenzt. Farben, Glas und Abstände lassen sich über die
@@ -26,30 +26,34 @@
 
 /* ---------- Zusammenspiel mit der Seite ---------- */
 /* Intro-Block: klappt auf echte Inhaltshöhe zusammen (grid-template-rows 1fr → 0fr).
-   [data-nts-intro] braucht genau ein Kind-Element. */
+   [data-nts-intro] braucht genau ein Kind-Element. Ausgeblendet wird das Kind, weil
+   Einblend-Animationen der Seite (animation-fill-mode both) opacity am Wrapper festhalten. */
 [data-nts-intro] {
   display: grid;
   grid-template-rows: 1fr;
-  opacity: 1;
-  visibility: visible;
   transition:
     grid-template-rows var(--nts-dur) var(--nts-ease) .2s,
-    margin-bottom var(--nts-dur) var(--nts-ease) .2s,
-    opacity .35s ease .45s,
-    visibility 0s linear 0s;
+    margin-bottom var(--nts-dur) var(--nts-ease) .2s;
 }
-[data-nts-intro] > * { min-height: 0; overflow: hidden; }
+[data-nts-intro] > * {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .35s ease .45s, visibility 0s linear 0s;
+}
 [data-nts-scope][data-nts-state="advanced"] [data-nts-intro] {
   grid-template-rows: 0fr;
-  opacity: 0;
-  visibility: hidden;
   margin-bottom: calc(-1 * var(--nts-intro-gap));
   pointer-events: none;
   transition:
     grid-template-rows var(--nts-dur) var(--nts-ease) 0s,
-    margin-bottom var(--nts-dur) var(--nts-ease) 0s,
-    opacity .2s ease 0s,
-    visibility 0s linear var(--nts-dur);
+    margin-bottom var(--nts-dur) var(--nts-ease) 0s;
+}
+[data-nts-scope][data-nts-state="advanced"] [data-nts-intro] > * {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .2s ease 0s, visibility 0s linear var(--nts-dur);
 }
 
 /* Suchleiste rutscht nach oben */
@@ -489,7 +493,7 @@
 
 /* ---------- Bewegung reduzieren ---------- */
 @media (prefers-reduced-motion: reduce) {
-  [data-nts-intro], [data-nts-scope] [data-nts-mount],
+  [data-nts-intro], [data-nts-intro] > *, [data-nts-scope] [data-nts-mount],
   .nts-adv-wrap, .nts.is-adv .nts-adv-wrap, .nts-adv > *, .nts.is-adv .nts-adv > *,
   .nts-chev, .nts-go svg { transition: none !important; }
 }

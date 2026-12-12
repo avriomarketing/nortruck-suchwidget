@@ -30,10 +30,10 @@ Seiten-Custom-Code der Startseite (Home), Version immer fest angeben, nie `@late
 
 ```html
 <!-- Head -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/avriomarketing/nortruck-suchwidget@v0.1.0/dist/nortruck-suchwidget.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/avriomarketing/nortruck-suchwidget@v0.1.1/dist/nortruck-suchwidget.css">
 
 <!-- Before </body> -->
-<script src="https://cdn.jsdelivr.net/gh/avriomarketing/nortruck-suchwidget@v0.1.0/dist/nortruck-suchwidget.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/avriomarketing/nortruck-suchwidget@v0.1.1/dist/nortruck-suchwidget.js" defer></script>
 ```
 
 Markup im Designer (nur Attribute, keine eigenen Klassen nötig):
@@ -111,6 +111,7 @@ Getaggte Stände sind bei jsDelivr fest. Rollback = alte Version in Webflow eint
 | Version | Datum | Änderung |
 |---|---|---|
 | v0.1.0 | 12.12.2026 | Mock: Optik, Animation „Erweiterte Suche“, Responsive, Datenweg vorbereitet |
+| v0.1.1 | 12.12.2026 | Intro blendet über das Kind-Element aus (verträgt Einblend-Animationen der Seite) |
 
 ## Offen
 
