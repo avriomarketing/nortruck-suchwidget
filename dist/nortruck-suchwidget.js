@@ -1,7 +1,7 @@
-/*! NORTRUCK Suchwidget v0.1.1 | AVRIO | github.com/avriomarketing/nortruck-suchwidget */
+/*! NORTRUCK Suchwidget v0.1.2 | AVRIO | github.com/avriomarketing/nortruck-suchwidget */
 (function () {
 "use strict";
-var NTS = { version: "0.1.1" };
+var NTS = { version: "0.1.2" };
 
 /* ---- config.js ---- */
 /* config.js — feste Struktur des Suchwidgets.
@@ -347,6 +347,10 @@ NTS.widget = (function () {
   var C = NTS.config, T = NTS.template, F = NTS.filter;
   var uid = 0;
   var MOBILE = '(max-width: 767px)';
+  var FLOAT = '(min-width: 992px)';
+  var reduced = function () { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  var cssNum = function (el, name, fb) { var n = parseFloat(getComputedStyle(el).getPropertyValue(name)); return isNaN(n) ? fb : n; };
+  var cssSec = function (el, name, fb) { var v = getComputedStyle(el).getPropertyValue(name).trim(), n = parseFloat(v); return isNaN(n) ? fb : (/ms$/.test(v) ? n / 1000 : n); };
 
   function slug(s) {
     return String(s).toLowerCase()
@@ -378,6 +382,7 @@ NTS.widget = (function () {
     this.root = root;
     this.$ = function (sel) { return root.querySelector(sel); };
     this.scope.setAttribute('data-nts-state', 'simple');
+    this.applyMode();
     this.bind();
     this.setCat(0);
   };
@@ -390,6 +395,7 @@ NTS.widget = (function () {
     this.renderFields();
     this.renderRanges();
     this.update();
+    this.position(true);
   };
 
   P.boundsFor = function (key) { return F.bounds(this.data, this.st, key); };
@@ -420,6 +426,7 @@ NTS.widget = (function () {
     this.renderFields();
     this.renderRanges();
     this.update();
+    this.position(true);
   };
 
   P.renderFields = function () {
@@ -498,30 +505,86 @@ NTS.widget = (function () {
   };
 
   // ---------- Erweiterte Suche ----------
+  // Modus: float (Desktop, Widget fährt per translateY in die Mitte) oder flow (Tablet/Mobil,
+  // Intro klappt im Fluss zusammen). --nts-adv-align: center | bottom | none.
+  P.applyMode = function () {
+    var align = getComputedStyle(this.root).getPropertyValue('--nts-adv-align').trim() || 'center';
+    var float = align !== 'none' && (!window.matchMedia || window.matchMedia(FLOAT).matches);
+    this.align = float ? (align === 'bottom' ? 'bottom' : 'center') : 'flow';
+    this.scope.setAttribute('data-nts-mode', float ? 'float' : 'flow');
+    this.root.classList.toggle('is-float', float);
+  };
+
+  // Verschiebung in px, damit das aufgeklappte Widget mittig steht (nicht über Navi + Abstand).
+  // Gemessen wird ohne die aktuelle Verschiebung, also auch mitten in einer Animation korrekt.
+  P.measureShift = function () {
+    if (!this.st.adv || this.align === 'flow') return 0;
+    var root = this.root, cur = 0;
+    try { cur = new DOMMatrixReadOnly(getComputedStyle(root).transform).m42 || 0; } catch (e) {}
+    var top = root.getBoundingClientRect().top - cur;
+    var barBottom = this.$('[data-nts-form]').getBoundingClientRect().bottom - cur;
+    var advH = this.$('.nts-adv').offsetHeight;
+    var h = barBottom - top + advH;
+    var min = cssNum(root, '--nts-top-offset', 138) + cssNum(root, '--nts-top-gap', 24);
+    var target = this.align === 'bottom' ? top - advH : (window.innerHeight - h) / 2;
+    return Math.round(Math.max(target, min) - top);
+  };
+
+  // Verschiebung setzen; animate=false für Resize und Moduswechsel.
+  P.position = function (animate) {
+    if (!this.root) return;
+    var shift = this.measureShift() + 'px';
+    if (animate) { this.root.style.setProperty('--nts-shift', shift); return; }
+    this.scope.setAttribute('data-nts-instant', '');
+    this.root.style.setProperty('--nts-shift', shift);
+    void this.root.offsetWidth;
+    this.scope.removeAttribute('data-nts-instant');
+  };
+
+  P.relayout = function () {
+    var before = this.align;
+    this.scope.setAttribute('data-nts-instant', '');
+    this.applyMode();
+    this.root.style.setProperty('--nts-shift', this.measureShift() + 'px');
+    if (before !== this.align) this.root.classList.toggle('is-settled', this.st.adv);
+    void this.root.offsetWidth;
+    this.scope.removeAttribute('data-nts-instant');
+  };
+
   P.toggleAdv = function (open) {
-    var st = this.st, self = this;
+    var st = this.st, self = this, root = this.root;
     st.adv = typeof open === 'boolean' ? open : !st.adv;
     this.openDd(null);
+    clearTimeout(this._settleT);
+    clearTimeout(this._scrollT);
+    root.classList.remove('is-settled');
+    this.applyMode();
+
     var btn = this.$('[data-nts-adv]'), panel = this.$('[data-nts-panel]');
-    this.root.classList.toggle('is-adv', st.adv);
+    root.classList.toggle('is-adv', st.adv);
     this.mount.classList.toggle('nts-is-adv', st.adv);
     btn.setAttribute('aria-expanded', String(st.adv));
     this.$('[data-nts-advlabel]').textContent = st.adv ? 'Weniger Optionen' : 'Erweiterte Suche';
     panel.setAttribute('aria-hidden', String(!st.adv));
     if (st.adv) panel.removeAttribute('inert'); else panel.setAttribute('inert', '');
     this.scope.setAttribute('data-nts-state', st.adv ? 'advanced' : 'simple');
+    root.style.setProperty('--nts-shift', this.measureShift() + 'px');
     this.scope.dispatchEvent(new CustomEvent('nts:toggle', { detail: { open: st.adv }, bubbles: true }));
 
+    if (!st.adv) return;
+    // Nach dem Öffnen: Reiterwechsel zentrieren ohne Verzögerung.
+    var wait = reduced() ? 0 : (cssSec(root, '--nts-out', .28) + cssSec(root, '--nts-dur', .65)) * 1000 + 50;
+    this._settleT = setTimeout(function () { root.classList.add('is-settled'); }, wait);
+
     // Mobil: nach dem Aufklappen zum Widget scrollen, falls es nicht im Blick ist.
-    clearTimeout(this._scrollT);
-    if (st.adv && window.matchMedia && window.matchMedia(MOBILE).matches) {
+    if (this.align === 'flow' && window.matchMedia && window.matchMedia(MOBILE).matches) {
       this._scrollT = setTimeout(function () {
         var off = Number(self.mount.getAttribute('data-nts-scroll-offset')) || 96;
-        var top = self.root.getBoundingClientRect().top;
+        var top = root.getBoundingClientRect().top;
         if (top < off || top > window.innerHeight * 0.45) {
-          window.scrollTo({ top: window.pageYOffset + top - off, behavior: 'smooth' });
+          window.scrollTo({ top: window.pageYOffset + top - off, behavior: reduced() ? 'auto' : 'smooth' });
         }
-      }, 700);
+      }, wait);
     }
   };
 
@@ -606,6 +669,13 @@ NTS.widget = (function () {
     document.addEventListener('click', function (e) {
       if (st.open && !e.target.closest('[data-nts-sel="' + st.open + '"]')) self.openDd(null);
     });
+    var raf = 0, onResize = function () {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(function () { self.relayout(); });
+    };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+
     root.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape' || !st.open) return;
       var btn = root.querySelector('[data-nts-sel="' + st.open + '"] .nts-f-btn');

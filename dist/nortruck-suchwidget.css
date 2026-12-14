@@ -1,4 +1,4 @@
-/*! NORTRUCK Suchwidget v0.1.1 | AVRIO | github.com/avriomarketing/nortruck-suchwidget */
+/*! NORTRUCK Suchwidget v0.1.2 | AVRIO | github.com/avriomarketing/nortruck-suchwidget */
 /* NORTRUCK Suchwidget — Styles
  * Werte 1:1 aus dem Hero-Prototyp (NORTRUCK · Design). Alles ist auf .nts bzw. die
  * data-nts-* Attribute begrenzt. Farben, Glas und Abstände lassen sich über die
@@ -20,51 +20,76 @@
   --nts-adv-blur: blur(30px);
   --nts-ease: cubic-bezier(.4, 0, .2, 1);
   --nts-dur: .65s;
-  --nts-offset: 108px;      /* Abstand Intro → Suchleiste, im erweiterten Zustand 0 */
-  --nts-intro-gap: 2rem;    /* Lücke zwischen Intro und Widget, wird beim Zuklappen ausgeglichen */
+  --nts-offset: 108px;      /* Ruheabstand Intro → Suchleiste */
+  --nts-intro-gap: 2rem;    /* Gap des Hero-Flex-Containers (nur Tablet/Mobil relevant) */
+  --nts-out: .28s;          /* Intro ausblenden, bevor sich etwas bewegt */
+  --nts-in: .45s;           /* Intro einblenden nach dem Schließen */
+  --nts-in-delay: .6s;      /* … erst wenn das Widget zurück ist */
+  --nts-intro-lift: -16px;  /* Intro wandert beim Ausblenden leicht nach oben */
+  --nts-top-offset: 138px;  /* Unterkante der fixen Navigation */
+  --nts-top-gap: 24px;      /* Mindestabstand des aufgeklappten Widgets zur Navigation */
+  --nts-adv-align: center;  /* Desktop: center | bottom | none (none = Verhalten wie Tablet) */
 }
 
-/* ---------- Zusammenspiel mit der Seite ---------- */
-/* Intro-Block: klappt auf echte Inhaltshöhe zusammen (grid-template-rows 1fr → 0fr).
-   [data-nts-intro] braucht genau ein Kind-Element. Ausgeblendet wird das Kind, weil
-   Einblend-Animationen der Seite (animation-fill-mode both) opacity am Wrapper festhalten. */
+/* ---------- Zusammenspiel mit der Seite ----------
+   Das Skript setzt am Scope data-nts-state="simple|advanced" und data-nts-mode:
+   float (Desktop ab 992px): Das Layout der Seite bleibt unverändert. Das Intro blendet nur
+     aus, das Panel liegt absolut unter der Leiste, und das Widget fährt per translateY
+     (--nts-shift, vom Skript gemessen) in die Mitte des Viewports.
+   flow (Tablet/Mobil): Das Intro klappt zusammen (grid-template-rows 1fr → 0fr), das Widget
+     rückt im Fluss nach oben.
+   In beiden Fällen gilt: erst ausblenden, dann bewegen; beim Schließen umgekehrt.
+   [data-nts-intro] braucht genau ein Kind. Ausgeblendet wird das Kind, weil Einblend-
+   Animationen der Seite (animation-fill-mode both) opacity am Wrapper festhalten. */
 [data-nts-intro] {
   display: grid;
   grid-template-rows: 1fr;
-  transition:
-    grid-template-rows var(--nts-dur) var(--nts-ease) .2s,
-    margin-bottom var(--nts-dur) var(--nts-ease) .2s;
 }
 [data-nts-intro] > * {
   min-height: 0;
   overflow: hidden;
   opacity: 1;
   visibility: visible;
-  transition: opacity .35s ease .45s, visibility 0s linear 0s;
-}
-[data-nts-scope][data-nts-state="advanced"] [data-nts-intro] {
-  grid-template-rows: 0fr;
-  margin-bottom: calc(-1 * var(--nts-intro-gap));
-  pointer-events: none;
+  transform: none;
   transition:
-    grid-template-rows var(--nts-dur) var(--nts-ease) 0s,
-    margin-bottom var(--nts-dur) var(--nts-ease) 0s;
+    opacity var(--nts-in) ease var(--nts-in-delay),
+    transform var(--nts-in) cubic-bezier(.16, 1, .3, 1) var(--nts-in-delay),
+    visibility 0s linear var(--nts-in-delay);
 }
+[data-nts-scope][data-nts-state="advanced"] [data-nts-intro] { pointer-events: none; }
 [data-nts-scope][data-nts-state="advanced"] [data-nts-intro] > * {
   opacity: 0;
   visibility: hidden;
-  transition: opacity .2s ease 0s, visibility 0s linear var(--nts-dur);
+  transform: translateY(var(--nts-intro-lift));
+  transition:
+    opacity var(--nts-out) ease-out 0s,
+    transform var(--nts-out) ease-out 0s,
+    visibility 0s linear var(--nts-out);
 }
 
-/* Suchleiste rutscht nach oben */
-[data-nts-scope] [data-nts-mount] {
-  margin-top: var(--nts-offset);
-  transition: margin-top var(--nts-dur) var(--nts-ease) .2s;
+[data-nts-scope] [data-nts-mount] { margin-top: var(--nts-offset); }
+
+/* flow: Intro klappt zusammen, Leiste rückt nach oben (erst nach dem Ausblenden) */
+[data-nts-scope][data-nts-mode="flow"] [data-nts-intro] {
+  transition:
+    grid-template-rows var(--nts-dur) var(--nts-ease) .15s,
+    margin-bottom var(--nts-dur) var(--nts-ease) .15s;
 }
-[data-nts-scope][data-nts-state="advanced"] [data-nts-mount] {
+[data-nts-scope][data-nts-mode="flow"][data-nts-state="advanced"] [data-nts-intro] {
+  grid-template-rows: 0fr;
+  margin-bottom: calc(-1 * var(--nts-intro-gap));
+  transition-delay: var(--nts-out), var(--nts-out);
+}
+[data-nts-scope][data-nts-mode="flow"] [data-nts-mount] {
+  transition: margin-top var(--nts-dur) var(--nts-ease) .15s;
+}
+[data-nts-scope][data-nts-mode="flow"][data-nts-state="advanced"] [data-nts-mount] {
   margin-top: 0;
-  transition-delay: 0s;
+  transition-delay: var(--nts-out);
 }
+
+/* Zustandswechsel ohne Animation (Resize, Wechsel des Modus) */
+[data-nts-instant], [data-nts-instant] * { transition: none !important; }
 
 /* ---------- Grundgerüst ---------- */
 .nts {
@@ -78,7 +103,11 @@
   line-height: 24.4px;
   letter-spacing: -0.4px;
   -webkit-font-smoothing: antialiased;
+  transform: translateY(var(--nts-shift, 0px));
+  transition: transform var(--nts-dur) var(--nts-ease) 0s;
 }
+.nts.is-adv { transition-delay: var(--nts-out); }
+.nts.is-adv.is-settled { transition-duration: .45s; transition-delay: 0s; }
 .nts *, .nts *::before, .nts *::after { box-sizing: border-box; }
 .nts button {
   -webkit-appearance: none;
@@ -316,12 +345,14 @@
 .nts-adv-wrap {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows .55s var(--nts-ease) .1s;
+  transition: grid-template-rows .5s var(--nts-ease) 0s;
 }
 .nts.is-adv .nts-adv-wrap {
   grid-template-rows: 1fr;
-  transition: grid-template-rows var(--nts-dur) var(--nts-ease) .25s;
+  transition: grid-template-rows var(--nts-dur) var(--nts-ease) var(--nts-out);
 }
+/* float: Panel außerhalb des Flusses, damit sich die Seite beim Aufklappen nicht verschiebt */
+.nts.is-float .nts-adv-wrap { position: absolute; left: 0; right: 0; top: 100%; z-index: 1; }
 .nts-adv-clip { min-height: 0; overflow: hidden; }
 .nts-adv {
   position: relative;
@@ -337,7 +368,7 @@
   border-top: 0;
 }
 .nts-adv > * { opacity: 0; transition: opacity .2s ease 0s; }
-.nts.is-adv .nts-adv > * { opacity: 1; transition: opacity .45s ease .35s; }
+.nts.is-adv .nts-adv > * { opacity: 1; transition: opacity .45s ease calc(var(--nts-out) + .2s); }
 
 .nts-adv-hd { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .nts-adv-titles { display: flex; flex-direction: column; gap: 4px; }
@@ -493,7 +524,8 @@
 
 /* ---------- Bewegung reduzieren ---------- */
 @media (prefers-reduced-motion: reduce) {
-  [data-nts-intro], [data-nts-intro] > *, [data-nts-scope] [data-nts-mount],
+  [data-nts-intro], [data-nts-intro] > *, [data-nts-scope] [data-nts-mount], .nts,
   .nts-adv-wrap, .nts.is-adv .nts-adv-wrap, .nts-adv > *, .nts.is-adv .nts-adv > *,
   .nts-chev, .nts-go svg { transition: none !important; }
+  [data-nts-scope][data-nts-state="advanced"] [data-nts-intro] > * { transform: none; }
 }

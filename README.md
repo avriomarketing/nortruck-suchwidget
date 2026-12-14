@@ -21,6 +21,7 @@ Der Datenweg ist vorbereitet (siehe „Daten anbinden“).
 | `build.js` | bündelt alles nach `dist/` und schreibt die Version aus `package.json` hinein |
 | `test/index.html` | Testseite (Nachbau des Webflow-Heros), Mock-Modus |
 | `test/daten.html` | Testseite mit erfundenen Beispieldaten, nur zum Prüfen des Datenwegs |
+| `test/messung.js` | Messskript für die Animation: in der Konsole `await (await import('/test/messung.js')).messen()` |
 
 Lokal testen: `python3 -m http.server 4610` im Repo, dann `http://localhost:4610/test/`.
 
@@ -30,10 +31,10 @@ Seiten-Custom-Code der Startseite (Home), Version immer fest angeben, nie `@late
 
 ```html
 <!-- Head -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/avriomarketing/nortruck-suchwidget@v0.1.1/dist/nortruck-suchwidget.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/avriomarketing/nortruck-suchwidget@v0.1.2/dist/nortruck-suchwidget.css">
 
 <!-- Before </body> -->
-<script src="https://cdn.jsdelivr.net/gh/avriomarketing/nortruck-suchwidget@v0.1.1/dist/nortruck-suchwidget.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/avriomarketing/nortruck-suchwidget@v0.1.2/dist/nortruck-suchwidget.js" defer></script>
 ```
 
 Markup im Designer (nur Attribute, keine eigenen Klassen nötig):
@@ -41,14 +42,35 @@ Markup im Designer (nur Attribute, keine eigenen Klassen nötig):
 | Element | Attribut | Zweck |
 |---|---|---|
 | Hero-Section | `data-nts-scope` | bekommt `data-nts-state="simple"` bzw. `"advanced"` |
-| Wrapper um Tagline, H1, Text, Buttons | `data-nts-intro` | klappt beim Öffnen der erweiterten Suche zusammen. **Genau ein Kind-Element** (innerer Wrapper) |
+| Wrapper um Tagline, H1, Text, Buttons | `data-nts-intro` | blendet beim Öffnen aus (Tablet/Mobil: klappt zusätzlich zusammen). **Genau ein Kind-Element** (innerer Wrapper) |
 | leerer Block `hm-search` | `data-nts-mount` | hier rendert das Widget |
 | optional am Mount | `data-nts-scroll-offset="96"` | Abstand nach oben beim automatischen Scrollen auf Mobil (Navbar-Höhe) |
 | optional am Mount | `data-nts-src="https://…/geraete.json"` | Datenquelle per URL |
 
-Die Animation von Intro und Leiste steckt im Plugin-CSS (`[data-nts-scope]`, `[data-nts-intro]`, `[data-nts-mount]`).
-Stellschrauben als CSS-Variablen, z. B. am Scope: `--nts-offset` (Abstand Intro → Leiste, Standard 108 px, Tablet 64, Mobil 40),
-`--nts-intro-gap` (Gap des Hero-Flex-Containers, Standard 2rem), `--nts-bar-bg`, `--nts-adv-bg`, `--nts-bar-blur`, `--nts-adv-blur`.
+### Animation „Erweiterte Suche“
+
+Das Skript setzt am Scope `data-nts-state="simple|advanced"` und `data-nts-mode="float|flow"`.
+
+- **float** (ab 992 px): Am Layout der Seite ändert sich nichts. Das Intro blendet aus (0,28 s, 16 px nach oben),
+  danach fährt das Widget per `translateY` in die vertikale Mitte des Viewports und klappt dabei auf.
+  Die Höhe wird gemessen, Reiterwechsel zentrieren weich neu, Resize ohne Animation. Das Panel liegt dabei absolut
+  unter der Leiste, darum bleibt die Ruheposition pixelgleich und auto-Margins am Intro sind kein Problem.
+- **flow** (unter 992 px): erst ausblenden, dann klappt das Intro zusammen und die Leiste rückt im Fluss nach oben.
+- Schließen jeweils umgekehrt, das Intro blendet zuletzt ein (0,45 s). `prefers-reduced-motion`: sofortiger Wechsel.
+
+CSS-Variablen (am Scope oder Mount überschreibbar):
+
+| Variable | Standard | |
+|---|---|---|
+| `--nts-adv-align` | `center` | Desktop: `center` (Viewport-Mitte), `bottom` (Unterkante bleibt, Widget wächst nach oben), `none` (wie Tablet) |
+| `--nts-top-offset` | `138px` | Unterkante der fixen Navigation |
+| `--nts-top-gap` | `24px` | Mindestabstand des aufgeklappten Widgets zur Navigation |
+| `--nts-offset` | `108px` (Tablet 64, Mobil 40) | Ruheabstand Intro → Leiste |
+| `--nts-intro-gap` | `2rem` | Gap des Hero-Flex-Containers (nur flow) |
+| `--nts-out` / `--nts-in` / `--nts-in-delay` | `.28s` / `.45s` / `.6s` | Intro aus-/einblenden |
+| `--nts-intro-lift` | `-16px` | Weg des Intros beim Ausblenden |
+| `--nts-dur`, `--nts-ease` | `.65s`, `cubic-bezier(.4,0,.2,1)` | Bewegung und Aufklappen |
+| `--nts-bar-bg`, `--nts-adv-bg`, `--nts-bar-blur`, `--nts-adv-blur` | | Glas-Optik |
 
 ### Events (am Scope, bubbeln)
 
@@ -112,6 +134,7 @@ Getaggte Stände sind bei jsDelivr fest. Rollback = alte Version in Webflow eint
 |---|---|---|
 | v0.1.0 | 12.12.2026 | Mock: Optik, Animation „Erweiterte Suche“, Responsive, Datenweg vorbereitet |
 | v0.1.1 | 12.12.2026 | Intro blendet über das Kind-Element aus (verträgt Einblend-Animationen der Seite) |
+| v0.1.2 | 14.12.2026 | Erweiterte Suche neu: erst ausblenden, dann bewegen; Desktop zentriert per translateY (gemessen), Ruheposition pixelgleich, Resize/Reiterwechsel, neue Variablen `--nts-adv-align`, `--nts-top-offset`, `--nts-top-gap`, `--nts-out`, `--nts-in`, `--nts-in-delay`, `--nts-intro-lift` |
 
 ## Offen
 
